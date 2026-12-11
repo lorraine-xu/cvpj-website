@@ -115,24 +115,39 @@
     per second.</p>
 
   <h3>Text in any direction</h3>
-  <p>Our first version only handled text running left to right. Vision can read text at any angle, so we keep
-    each box's corners in reading order and always know which way a line runs. M2g then repairs the box in the view
-    where the text runs across: the image as it is, or the image turned 90°. On test images with text at 12 angles,
-    the old code failed at 7 of them and the new code works at all 12.</p>
+  <p>Our first version only repaired text that ran left to right across the screen, so book spines and tilted signs
+    stayed broken.</p>
+  <p>Finding the text. The camera image is landscape while the phone is held upright, so we hand Vision the image
+    turned 90°, the way the user sees it. Vision's accurate mode reads text at any angle in one pass. We checked on a
+    Mac that a single pass finds small, low-contrast text turned by 0°, 90°, 180° or 270°, so the app does not need
+    extra OCR passes with the image turned. Vision returns the four corners of each line in the turned image, and we
+    map them back to our landscape working image.</p>
+  <p>Keeping the direction. Vision gives the corners in reading order: top-left, top-right, bottom-right and
+    bottom-left of the text itself, at whatever angle it sits. We keep that order when we lift the corners into 3D
+    and project them into later frames, so every box knows which way its line runs, even after the phone turns. Our
+    old code sorted the corners by their position on the screen instead, and for text at 45° two corners tied in that
+    sort, which scrambled the box.</p>
+  <p>Repairing it. M2g was written for text that runs across its image, within 45° of horizontal, and upside-down
+    text is fine too because the repair does the same thing in both directions. Two views of the frame are therefore
+    enough to cover every angle: the landscape image as it is, and the same image turned 90°. For each box we pick
+    the view in which its reading direction is closer to horizontal and repair it there. The turned view only steps
+    through the same memory in a different order, so it needs no copy of the image.</p>
+  <p>We tested this on synthetic images with text at 12 angles between 0° and 315°. The old code failed at 7 of
+    them, and the new code works at all 12.</p>
 
   <h3>Text in other languages</h3>
-  <p>By default Vision reads English only, so Korean and Chinese lines were missed, and we changed three things to fix this:</p>
-  <ul>
-    <li>Vision now detects the language of each line by itself. It can read about 30 languages, among them
-      Chinese, Japanese, Korean, Arabic, Thai and Russian.</li>
-    <li>We turned off Vision's language correction, which pushes what it reads toward English dictionary
-      words.</li>
-    <li>The gate compares the two readings with an edit distance over Unicode characters, so one Hangul or Chinese
-      character counts as one letter, and the same threshold works for every script.</li>
-  </ul>
-  <p>The repair itself never looks at the words, because it only needs a box and the strokes inside it. Vision cannot
-    read Devanagari, but it still finds those lines and returns boxes, so the Devanagari titles on this shelf
-    are repaired too.</p>
+  <p>Text in other languages is handled in two ways, depending on whether Vision can read the script.</p>
+  <p>Scripts Vision can read. By default Vision reads English only, so Korean and Chinese lines were missed. We now
+    let Vision detect the language of each line by itself, which covers about 30 languages, among them Chinese,
+    Japanese, Korean, Arabic, Thai and Russian. We also turned off its language correction, which pushes what it
+    reads toward English dictionary words. For these scripts the gate works as usual. It compares the reading of the
+    camera box with the reading of the styled box using an edit distance over Unicode characters, so one Hangul or
+    Chinese character counts as one letter.</p>
+  <p>Scripts Vision cannot read. Devanagari, the script of Hindi and Sanskrit, is not on Vision's list. Vision still
+    finds these lines and returns a box for each, although the text it reads there is wrong. A box is all the repair
+    needs, because it never looks at the words: it finds the strokes inside the box from the lightness of the camera
+    image and copies their detail back. The Devanagari titles on the shelf below are repaired this way. The gate
+    cannot judge these boxes properly, since both of its readings are wrong.</p>
 
   <div class="clips">
     <figure>
