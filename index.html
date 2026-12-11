@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Readable Worlds: Real-Time, Text-Aware Artistic Style Transfer</title>
   <meta name="description" content="CS180/280A final project, group 47. Artistic style transfer for video that keeps text readable and does not flicker, running live on an iPhone with LiDAR.">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 
@@ -73,15 +73,11 @@
 <!-- ============================================================ -->
 <section id="iphone">
   <h2><span class="num">06</span>Live on iPhone</h2>
-  <p class="sub">The whole pipeline running live on an iPhone 17 Pro, with the LiDAR scanner doing the job of
-    optical flow.</p>
+  <p class="sub">The whole pipeline runs live on an iPhone 17 Pro, with the LiDAR scanner taking the place of optical flow.</p>
 
   <h3>The method</h3>
-  <p>Style transfer can turn a video into a moving painting, but on real street video it has two problems. The
-    brush texture of the painting is about as wide as a letter stroke, so it breaks up the letters and signs can no
-    longer be read. And because each frame is styled on its own, the texture is drawn again from scratch in every
-    frame and flickers when the camera moves. We keep the style network as it is and add two steps after it: a text
-    repair step for the first problem and a temporal network for the second.</p>
+  <p>Style transfer has two problems on street video. The brush texture breaks up the letters, so signs can no
+    longer be read. And each frame is styled on its own, so the texture flickers when the camera moves. Our method keeps the style network as it is and adds two steps after it, one for each problem.</p>
 
   <div class="pipeline">
     <div class="stage">
@@ -110,81 +106,62 @@
     </div>
   </div>
 
-  <p>The app is written in Swift with ARKit, Metal, Core ML and Vision, and every step runs on the phone. For each
-    frame, ARKit gives us the camera image, a LiDAR depth map and the camera pose.</p>
-  <p>Style network. We use AesFA, a fast style-transfer network that works with any painting. We export it to
-    Core ML with one painting built in, so each style is its own model. At 288×384 one frame takes 29 ms on the
-    GPU, and the Core ML output is within 0.4 grey levels of PyTorch on average. Larger sizes give finer brush strokes but are
-    slower: 360×480 takes 57 ms and 720×960 takes 160 ms.</p>
-  <p>Finding and following text. Apple's Vision OCR runs in the background whenever it is free, which is every 0.3
-    to 1.5 seconds depending on how much text there is. Between two OCR runs the camera keeps moving, so the boxes
-    have to move with it. When OCR finds a box, we fit a plane to the LiDAR depth inside it and lift its four
-    corners into 3D. In every later frame we project those corners with that frame's camera pose, and the box stays
-    on the sign. Offline we needed an optical-flow tracker for this. On the phone the depth and the pose do the same
-    job at almost no cost.</p>
-  <p>Text repair (M2g). Inside each text box we find the letter strokes in the camera image with a lightness
-    threshold. On those strokes we replace the fine detail of the styled image with the fine detail of the camera
-    image. Only the lightness changes, so the colours still come from the painting. The "g" stands for gate: OCR
-    also reads the styled frame, and the repair only turns on for a box when its styled text reads worse than the
-    camera text. We ported M2g from Python to Swift, and on our test images the two versions agree to within 1 grey
-    level. The style network sees a small 288×384 image, but the repair reads the camera image at 960×720, so the
-    letters can come out sharper than the style network could make them.</p>
-  <p>Flicker (Lai network). We re-implemented the network of Lai et al. (ECCV 2018). It looks at the current styled
-    frame, the previous output frame and the current and previous camera frames, and predicts a correction that
-    stops the texture from jumping between frames. Optical flow is used in its training loss only, so on the phone
-    it needs none. It runs at half resolution (360×480) on the Neural Engine while AesFA uses the GPU, so the two do
-    not wait for each other. Text repair comes before Lai, which means Lai keeps the repaired strokes and the repair
-    does not flicker.</p>
-  <p>With text repair and Lai both on, the app shows about 16 styled frames per second. The camera delivers 30.</p>
+  <p>The app is written in Swift with ARKit, Metal, Core ML and Vision. AesFA runs at 288×384 and takes 29 ms
+    per frame on the GPU. Vision OCR runs in the background every 0.3 to 1.5 s. Each box it finds is lifted into
+    3D with the LiDAR depth and then moved with the camera pose, so it stays on the sign between OCR runs. M2g
+    copies the fine detail of the letter strokes from the camera image into the styled frame, in lightness only, so
+    the colours stay the painting's. It only turns on for boxes where OCR reads the styled text worse than the
+    camera text. The Lai network then removes flicker without any optical flow at run time, running at half resolution on the Neural Engine while AesFA uses the GPU. With everything on, the app shows about 16 frames
+    per second.</p>
 
-  <h3>Text in any direction, and other languages</h3>
-  <p>Our first version only repaired text well when it ran left to right across the screen. Book spines and
-    tilted or upside-down text were not handled properly. Vision's accurate mode can read text at any angle in one
-    pass, so the fix was mostly in our own code. We map Vision's corners back to our working image for each of the
-    four image orientations, and we keep the corners in reading order, so we always know which way the text runs.
-    M2g expects text that runs across its image. For each box we pick whichever of two views (the camera image or
-    the same image turned 90°) has the text running across, and repair it there. Text upside down needs no extra
-    view, because the repair works the same in both directions. Before this change, M2g failed on text at 45°,
-    because it sorted the corners by position and two corners tied. It now uses the reading order instead. On
-    synthetic test images with text at 12 angles between 0° and 315°, the old code failed at 7 angles and the new
-    code works at all 12.</p>
-  <p>Vision also only reads English unless it is told otherwise. Korean and Chinese text was missed until we
-    let it detect the language itself. The shelf below has Hindi titles in Devanagari script, and those are
-    repaired too.</p>
+  <h3>Text in any direction</h3>
+  <p>Our first version only handled text running left to right. Vision can read text at any angle, so we keep
+    each box's corners in reading order and always know which way a line runs. M2g then repairs the box in the view
+    where the text runs across: the image as it is, or the image turned 90°. On test images with text at 12 angles,
+    the old code failed at 7 of them and the new code works at all 12.</p>
 
-  <div class="clips two-up">
+  <h3>Text in other languages</h3>
+  <p>By default Vision reads English only, so Korean and Chinese lines were missed, and we changed three things to fix this:</p>
+  <ul>
+    <li>Vision now detects the language of each line by itself. It can read about 30 languages, among them
+      Chinese, Japanese, Korean, Arabic, Thai and Russian.</li>
+    <li>We turned off Vision's language correction, which pushes what it reads toward English dictionary
+      words.</li>
+    <li>The gate compares the two readings with an edit distance over Unicode characters, so one Hangul or Chinese
+      character counts as one letter, and the same threshold works for every script.</li>
+  </ul>
+  <p>The repair itself never looks at the words, because it only needs a box and the strokes inside it. Vision cannot
+    read Devanagari, but it still finds those lines and returns boxes, so the Devanagari titles on this shelf
+    are repaired too.</p>
+
+  <div class="clips">
     <figure>
       <video data-src="media/phone/shelf_live.mp4" poster="media/phone/shelf_live.jpg" muted loop playsinline controls preload="none"></video>
-      <figcaption>A library shelf, live on the phone in the Grande Jatte style. The titles run sideways along the
-        spines, and many are in Hindi. Text fix is off for the first five seconds and then switched on.</figcaption>
+      <figcaption>Book spines in English and Devanagari in the Grande Jatte style, with the text fix turned on after 5 seconds.</figcaption>
     </figure>
     <figure>
       <video data-src="media/phone/shelf_hand.mp4" poster="media/phone/shelf_hand.jpg" muted loop playsinline controls preload="none"></video>
-      <figcaption>The same shelf, filmed from behind the phone.</figcaption>
+      <figcaption>The same shelf filmed from behind the phone, so the books and the screen are both in view.</figcaption>
     </figure>
   </div>
 
   <h3>Text fix off and on</h3>
-  <p>In these screen recordings we turn the text fix on or off while filming. The label above each clip shows the
-    state.</p>
+  <p>In these clips we switch the text fix on and off while filming, and the label at the top shows its state.</p>
   <div class="clips">
     <figure>
       <video data-src="media/phone/poster_live.mp4" poster="media/phone/poster_live.jpg" muted loop playsinline controls preload="none"></video>
-      <figcaption>An exhibit poster in the Great Wave style. When the fix turns off, the paragraph turns into
-        dots.</figcaption>
+      <figcaption>An exhibit poster in the Great Wave style, where the paragraph turns into dots when the fix is off.</figcaption>
     </figure>
     <figure>
       <video data-src="media/phone/sign_live.mp4" poster="media/phone/sign_live.jpg" muted loop playsinline controls preload="none"></video>
-      <figcaption>A bike sign in The Scream style, with the fix on, off, then on again.</figcaption>
+      <figcaption>A bike sign in The Scream style, with the fix switched on, off and on again.</figcaption>
     </figure>
     <figure>
       <video data-src="media/phone/cee_live.mp4" poster="media/phone/cee_live.jpg" muted loop playsinline controls preload="none"></video>
-      <figcaption>A department directory with the larger 720×960 style model, which runs at about 3.5 frames per
-        second.</figcaption>
+      <figcaption>A department directory with the larger 720×960 model, which runs at about 3.5 frames per second.</figcaption>
     </figure>
   </div>
-  <p>The same works on text shown on a screen. In these two clips the phone films a TV. The red boxes and arrows
-    were added afterwards to mark the subtitles and the Text fix button.</p>
+  <p>In these two clips the phone films text on a TV screen, and we added the red boxes and arrows afterwards to mark the text and the Text fix button.</p>
   <div class="clips">
     <figure>
       <video data-src="media/phone/tv_ad.mp4" poster="media/phone/tv_ad.jpg" muted loop playsinline controls preload="none"></video>
@@ -197,32 +174,25 @@
   </div>
 
   <h3>Record once, compare on the same frames</h3>
-  <p>Live demos are hard to compare, because the hand never moves the same way twice. So the app can record its raw
-    input: the camera video, the depth maps and the camera poses. A recording plays back through the same on-phone
-    pipeline as the live camera, with every setting available. The app can also export a recording frame by frame:
-    each frame goes through the full pipeline and is written to the file before the next one starts. Two exports of
-    one recording with different settings therefore have the same frames in the same order, and we can put them
-    side by side. The videos below were all made this way. The processing is the phone's; we only cropped the
-    exports and added the labels on a laptop.</p>
+  <p>The app can record the camera video, depth and camera poses, and later export the recording frame by frame
+    through the same pipeline. Two exports with different settings have exactly the same frames, so we can put
+    them side by side.</p>
 
   <figure class="wide">
     <video data-src="media/phone/board_textfix.mp4" poster="media/phone/board_textfix.jpg" muted loop playsinline controls preload="none"></video>
-    <figcaption>An emergency procedures board. Left to right: the camera, AesFA in the Great Wave style, and AesFA
-      with text repair. The yellow box marks the area that is enlarged underneath.</figcaption>
+    <figcaption>An emergency board as the camera image, plain AesFA, and AesFA with text repair, with the area in the yellow box enlarged underneath.</figcaption>
   </figure>
 
   <figure class="wide">
     <video data-src="media/phone/board_lai.mp4" poster="media/phone/board_lai.jpg" muted loop playsinline controls preload="none"></video>
-    <figcaption>The same board in The Starry Night style, without and with Lai. Watch the plain wall in the
-      enlarged area. Over these frames the wall changes by 7.5 grey levels per frame without Lai and by 3.2 with
-      it. The camera image itself changes by 0.8 there.</figcaption>
+    <figcaption>The same board in The Starry Night style without and with Lai, where the change per frame on the plain wall drops from 7.5 to 3.2 grey levels
+      (the camera image changes by 0.8).</figcaption>
   </figure>
 
   <figure class="wide">
     <video data-src="media/phone/bins_lidar.mp4" poster="media/phone/bins_lidar.jpg" muted loop playsinline controls preload="none"></video>
-    <figcaption>What the depth is used for. From left: the camera, the LiDAR depth, the difference between two
-      frames in a row, and the same difference after we move the previous frame into the current view using depth
-      and camera pose. Dark means the frames agree. After reprojection only thin edges remain.</figcaption>
+    <figcaption>Camera, LiDAR depth, the difference between two frames, and the same difference after moving the
+      previous frame into the current view with depth and pose, where dark areas show that the frames agree.</figcaption>
   </figure>
 
   <figure class="wide">
@@ -231,25 +201,32 @@
   </figure>
 
   <h3>The high-frequency skip on the phone</h3>
-  <p>The high-frequency skip (Section 04) adds two small skip connections to a frozen AesFA, trained with LoRA, so
-    that fine detail can get past the network's low-resolution middle. Offline, the version trained on real street
-    text reached a readability of 0.858 with no OCR at all, so we hoped it could replace OCR on the phone. It only
-    partly can. Our first try used the version trained on synthetic text and barely helped. The real-text skip at
-    the live size (288×384) makes the headline clean, but the body text stays unreadable, because at that size each
-    letter is only 2 to 3 pixels tall in the network's input. At 720×960 the same model makes the body text readable
-    with no OCR at all, but each frame takes about 0.43 s, so it cannot run live. For now, live small text still
-    needs OCR and M2g.</p>
+  <p>The skip (Section 04) lets fine detail get through the style network, so we hoped it could replace OCR on the
+    phone. At the live size of 288×384 it cleans up the headline, but body letters are only 2 to 3 pixels tall
+    there and stay unreadable. At 720×960 the body text becomes readable with no OCR, but a frame takes 0.43 s.</p>
   <figure class="wide">
     <video data-src="media/phone/poster_skip.mp4" poster="media/phone/poster_skip.jpg" muted loop playsinline controls preload="none"></video>
-    <figcaption>The poster recording, exported five ways. The first four use no OCR and no text repair. The last
-      one uses OCR and M2g, and its green boxes show the text that Vision found.</figcaption>
+    <figcaption>The first four exports use no OCR and no repair, and the last one uses OCR and M2g, with green boxes around the text that Vision found.</figcaption>
   </figure>
 </section>
 
 <!-- ============================================================ -->
 <section id="limits">
   <h2><span class="num">07</span>Limitations and next steps</h2>
-  <!-- TODO -->
+  <p>Small text on a busy painting is still hard. When letter strokes are as thin as the brush texture, a step
+    after the style network cannot tell them apart. Every method that reads better also looks a bit less like the
+    painting, and Lai fades the style a little too.</p>
+  <p>On the phone there are a few more problems:</p>
+  <ul>
+    <li>The style network runs at 288×384 to stay fast, so the brush strokes are coarse.</li>
+    <li>OCR runs in the background, so a new sign gets its box a moment after it comes into view, and text that OCR misses is not repaired at all.</li>
+    <li>For scripts Vision cannot read, such as Devanagari, the gate compares two wrong readings, so it cannot
+      tell whether the repair helped.</li>
+    <li>Lai can hold on to old colours in dark, flat areas. In one recording a red panel left a faint red patch on
+      a black sign for a few seconds.</li>
+  </ul>
+  <p>Next, we would like to make the real-text skip fast enough at 720×960 to run live, so small text could be
+    read without OCR. We would also retrain Lai with a stronger perceptual loss so it keeps more of the style.</p>
 </section>
 
 <footer>

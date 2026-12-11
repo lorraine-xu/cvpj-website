@@ -146,7 +146,13 @@ tr.ref td { color: var(--faint); font-style: italic; }
   content: counter(step); position: absolute; left: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%;
   background: var(--ink); color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center;
 }
-.clips { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; margin: 20px 0; }
+/* Videos are centred: small clips sit in a centred row, wide ones are capped in height and centred. */
+.clips { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin: 20px 0; }
+.clips figure { flex: 0 1 320px; margin: 0; }
+figure video { margin: 0 auto; }
+figure.wide video { width: auto; max-width: 100%; max-height: 80vh; }
+.clips figcaption, figure.wide figcaption { text-align: center; }
+figure.wide figcaption { max-width: 760px; margin-left: auto; margin-right: auto; }
 .clip figure { margin: 0; }
 .slot {
   border: 2px dashed var(--line); border-radius: 10px; aspect-ratio: 9 / 10; display: flex; align-items: center;
