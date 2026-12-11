@@ -26,264 +26,131 @@
   <div class="kicker">CS180/280A final project · Group 47</div>
   <h1>Readable Worlds: Real-Time, Text-Aware Artistic Style Transfer</h1>
   <p class="team">Sam Ma, Irene Chen, Lorraine Xu, Devin Han</p>
-  <p class="lede">Style transfer can turn a video into a moving painting, but the painting covers up every sign and
-    label in the scene, and the brush texture shimmers from frame to frame. We fix both problems after the style
-    network, without retraining it, and the whole pipeline runs live on an iPhone.</p>
   <div class="links">
     <a class="btn primary" href="https://github.com/ttr-d/cvpj">Code on GitHub</a>
     <a class="btn" href="#iphone">Videos from the phone</a>
-    <a class="btn" href="#results">Results</a>
   </div>
 </header>
-
-<div class="stats">
-  <div class="stat">
-    <div class="num"><span class="from">0.49</span> → <span class="to">0.88</span></div>
-    <div class="label">OCR readability after style transfer (1 = perfect). The original video scores 0.92.</div>
-  </div>
-  <div class="stat">
-    <div class="num"><span class="from">21%</span> → <span class="to">68%</span></div>
-    <div class="label">Words that OCR reads exactly right</div>
-  </div>
-  <div class="stat">
-    <div class="num"><span class="from">14.7</span> → <span class="to">8.1</span></div>
-    <div class="label">Frame-to-frame flicker with the Lai network. It needs no optical flow at run time.</div>
-  </div>
-  <div class="stat">
-    <div class="num"><span class="to">29 ms</span></div>
-    <div class="label">Style network per frame on an iPhone 17 Pro GPU at 288×384</div>
-  </div>
-</div>
 
 <!-- ============================================================ -->
 <section id="problem">
   <h2><span class="num">01</span>The problem</h2>
-
-  <p>We start from <a href="https://github.com/Sooyyoungg/AesFA">AesFA</a>, a fast style-transfer network that
-    takes any painting as the style. It looks good on landscapes. On street video it has two problems.</p>
-
-  <p>First, text disappears. We ran OCR on 6 street clips in 6 painting styles. Readability fell from 0.92 on the
-    original frames to 0.49 after style transfer, and the share of words read exactly right fell from 77% to 21%.
-    Small text (under 32 px tall) went from 0.94 to 0.25. The letters do not lose their contrast with the
-    background. What breaks them is the brush texture of the painting, which has about the same size as a letter
-    stroke. It cuts the stroke edges and paints over the gaps.</p>
-
-  <p>Second, the video flickers. AesFA styles each frame on its own, so when the camera moves, the brush texture
-    is drawn again from scratch and does not move with the scene.</p>
-
-  <figure>
-    <img class="light" src="media/closeups_skip_vs_m2g.jpg" alt="Text close-ups: original, AesFA, AesFA with M2g repair, AesFA with HF skip and M2g" loading="lazy">
-    <figcaption>Text close-ups with the OCR reading under each one. Columns, left to right: original frame, plain
-      AesFA, AesFA with our text repair (M2g), and AesFA with the high-frequency skip and M2g. Plain AesFA reads
-      "LLOYD" as "ar" and "X-Large Pizza" as "ANnse". The last column reads both correctly.</figcaption>
-  </figure>
+  <!-- TODO -->
 </section>
 
 <!-- ============================================================ -->
 <section id="pipeline">
   <h2><span class="num">02</span>Pipeline</h2>
-  <p class="sub">The style network runs first. Two more steps follow it, one for each problem.</p>
-
-  <div class="pipeline">
-    <div class="stage">
-      <div class="t">Camera frame I<sub>t</sub></div>
-      <div class="d">A street video, or the iPhone camera with LiDAR depth</div>
-    </div>
-    <div class="arrow">→</div>
-    <div class="stage">
-      <div class="t">AesFA</div>
-      <div class="d">The painting is baked into the model. An optional high-frequency skip helps text (§04)</div>
-    </div>
-    <div class="arrow">→</div>
-    <div class="stage hl">
-      <div class="t">M2g text repair</div>
-      <div class="d">Puts letter strokes back inside text boxes, using the original frame (§03)</div>
-    </div>
-    <div class="arrow">→</div>
-    <div class="stage hl">
-      <div class="t">Lai temporal network</div>
-      <div class="d">Removes flicker using the previous output frame (§05)</div>
-    </div>
-    <div class="arrow">→</div>
-    <div class="stage">
-      <div class="t">Output O<sub>t</sub></div>
-      <div class="d">On the screen, or written to a video file</div>
-    </div>
-  </div>
-  <p class="note">Text repair has to come before the temporal network. Lai keeps the repaired strokes. If we
-    repaired after Lai, the repair itself would flicker inside the text boxes.</p>
-
+  <!-- TODO -->
   <h3>How we measure</h3>
-  <p>We use 6 street clips from the DSText video-text dataset at their own resolution (one 720p, five 1080p).
-    From each clip we take the 90 frames with the most text. The styles are the 6 public-domain paintings below.
-    For readability we run RapidOCR on each tracked text box and compare the result with the reading of the same
-    box on the original frame, as 1 minus the normalised edit distance. A score of 1.0 means the stylised box
-    reads exactly like the original. We tuned all parameters on the Total-Text test set and never on the
-    evaluation clips.</p>
-
-  <div class="gallery">
-    <figure><img src="media/styles/composition_vii.jpg" alt="Composition VII" loading="lazy"><figcaption>Kandinsky, <em>Composition VII</em> (1913)</figcaption></figure>
-    <figure><img src="media/styles/great_wave.jpg" alt="The Great Wave" loading="lazy"><figcaption>Hokusai, <em>The Great Wave</em> (c. 1831)</figcaption></figure>
-    <figure><img src="media/styles/starry_night.jpg" alt="The Starry Night" loading="lazy"><figcaption>Van Gogh, <em>The Starry Night</em> (1889)</figcaption></figure>
-    <figure><img src="media/styles/grande_jatte.jpg" alt="A Sunday on La Grande Jatte" loading="lazy"><figcaption>Seurat, <em>La Grande Jatte</em> (1884)</figcaption></figure>
-    <figure><img src="media/styles/the_scream.jpg" alt="The Scream" loading="lazy"><figcaption>Munch, <em>The Scream</em> (1893)</figcaption></figure>
-    <figure><img src="media/styles/water_lilies.jpg" alt="Water Lilies" loading="lazy"><figcaption>Monet, <em>Water Lilies</em> (1906)</figcaption></figure>
-  </div>
+  <!-- TODO -->
 </section>
 
 <!-- ============================================================ -->
 <section id="m2g">
   <h2><span class="num">03</span>M2g: text repair</h2>
-  <p class="sub">Copy the fine detail of the original back onto the letter strokes, in lightness only.</p>
-
-  <div class="two">
-    <div>
-      <p>For each text box we first find the letter strokes in the original frame. We threshold the Lab lightness
-        with Otsu's method (or adaptive thresholding when Otsu does not split the box well), decide from the box
-        border whether the text is dark on light or light on dark, and clean the result with morphology and a
-        connected-component filter. On Total-Text this stroke mask has an IoU of 0.61 with the ground-truth
-        masks.</p>
-      <p>Inside the mask, which we feather at the edges, we swap the stylised image's fine detail at stroke scale
-        for the original's. We only change the L channel. The colour channels still come from the painting, so
-        the repair does not leave colour fringes around the letters.</p>
-    </div>
-    <div>
-      <div class="formula">
-        σ = max(0.8, 0.15 · text height)<br>
-        L<sub>new</sub> = G<sub>σ</sub>(L<sub>styl</sub>) + k · (L<sub>orig</sub> − G<sub>σ</sub>(L<sub>orig</sub>))<br>
-        L<sub>out</sub> = (1 − w) · L<sub>styl</sub> + w · L<sub>new</sub>,&nbsp; w = feather(mask) · α
-      </div>
-      <p>The "g" in M2g stands for gate. The strength α only turns on when OCR reads the stylised box worse than
-        the original (r below 0.9), and it turns off again once r reaches 1.0. Each text track has its own gate
-        with some smoothing, so it does not switch on and off every frame. If a sign is already readable after
-        style transfer, we leave it alone.</p>
-    </div>
-  </div>
-
-  <p>The only parameter that depends on the painting is the strength <code>k</code>. Paintings with strong texture
-    need more: Composition VII uses k = 2 and The Great Wave k = 1.5. Softer ones such as The Scream and Water
-    Lilies use k = 0.5.</p>
-
+  <!-- TODO -->
   <h3>Other methods we tried</h3>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Method</th><th>Readability ↑</th><th>Change inside box ↓</th><th>Colour fringe at strokes ↓</th><th>Result</th></tr></thead>
-      <tbody>
-        <tr><td>M0: plain AesFA</td><td>0.487</td><td>0</td><td>0</td><td style="text-align:left">Text unreadable</td></tr>
-        <tr><td>M3: recolour the strokes</td><td>0.555</td><td>–</td><td>5–20</td><td style="text-align:left">Fine on photos, fails on small video text</td></tr>
-        <tr class="best"><td>M2g: copy fine detail, with gate</td><td>0.812</td><td>5.7</td><td>0.3</td><td style="text-align:left">Keeps the painting's colours, no fringes</td></tr>
-        <tr><td>M4g: guided filter from the photo</td><td>0.893</td><td>10.0</td><td>11.7</td><td style="text-align:left">The box turns back into a photo</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p class="note">Mean over 6 paintings and 6 clips. M4g reads best, but it does this by pasting a piece of the
-    photo over the sign, so we only use it as an upper bound.</p>
+  <!-- TODO -->
 </section>
 
 <!-- ============================================================ -->
 <section id="skip">
   <h2><span class="num">04</span>High-frequency skip</h2>
-  <p class="sub">Give thin letter strokes a way around AesFA's low-resolution bottleneck.</p>
-
-  <p>M2g can only repair text that a detector has found. We also wanted to fix the cause inside the network. We
-    froze AesFA and added two small skip connections with LoRA, 245k trainable parameters in total. They carry
-    fine detail from the encoder straight to the decoder. We trained two versions. The synthetic skip was trained
-    on synthetic text. The real-text skip (v2) was trained on real street text, and we picked its checkpoint by
-    OCR score, because readability kept getting worse with longer training even while the loss went down.</p>
-
-  <figure>
-    <img class="light" src="media/skip_architecture.png" alt="AesFA with two high-frequency skip connections and LoRA" loading="lazy">
-    <figcaption>AesFA with the two high-frequency skips and LoRA. The original AesFA weights do not change.</figcaption>
-  </figure>
-
+  <!-- TODO -->
   <h3 id="results">Results</h3>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Method</th><th>Readability ↑</th><th>Word accuracy ↑</th><th>Small text ↑</th><th>Text flicker ↓</th><th>Change in text ↓</th><th>Change outside ↓</th></tr></thead>
-      <tbody>
-        <tr><td>AesFA (no repair)</td><td>0.485</td><td>20.8%</td><td>0.258</td><td>13.2</td><td>0</td><td>0</td></tr>
-        <tr><td>AesFA + M2g</td><td>0.812</td><td>53.7%</td><td>0.774</td><td>12.6</td><td>5.8</td><td>0</td></tr>
-        <tr><td>AesFA + synthetic skip + M2g</td><td>0.863</td><td>65.8%</td><td>0.853</td><td>11.0</td><td>16.1</td><td>5.1</td></tr>
-        <tr class="best"><td>AesFA + real-text skip v2 + M2g</td><td>0.883</td><td>68.4%</td><td>0.888</td><td>10.6</td><td>22.6</td><td>10.7</td></tr>
-        <tr class="ref"><td>Original video (upper bound)</td><td>0.916</td><td>77.1%</td><td>0.943</td><td>6.3</td><td>–</td><td>–</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p class="note">Mean over 6 paintings and 6 clips (36 videos). "Change" is the mean difference from plain
-    AesFA inside and outside the text boxes. A lower number means the output looks more like the painting.</p>
-
-  <figure>
-    <img class="light" src="media/results_comparison.png" alt="Bar chart: readability per painting, AesFA + M2g vs AesFA + synthetic skip + M2g" loading="lazy">
-    <figcaption>Readability per painting. The synthetic skip with M2g (orange) is better than M2g alone (grey)
-      for every painting, and on 35 of the 36 clips.</figcaption>
-  </figure>
-
-  <div class="callout">With no OCR, no text detector and no M2g, the real-text skip on its own reaches a
-    readability of 0.858. M2g alone gets 0.812 and needs both. On the phone, OCR is the slowest part of the
-    pipeline, so this result is the reason we tried the skip on the iPhone (§06).</div>
-
+  <!-- TODO -->
   <h3>The cost to the style</h3>
-  <p>The skip pulls text back toward the photo, so the output moves away from plain AesFA. The real-text version
-    reads best, but on some paintings it weakens the style over the whole frame. On The Great Wave it looks like
-    a tinted photo with light hatching, and it leaves faint colour fringes on letter edges. The synthetic skip
-    keeps more of the painting and still reads much better than M2g alone.</p>
-
-  <figure>
-    <img class="light" src="media/fullframe_skip_vs_m2g.jpg" alt="Full frames: AesFA + M2g vs AesFA + skip + M2g" loading="lazy">
-    <figcaption>Full frames with M2g, without and with the synthetic skip. Away from the text, the style looks
-      almost the same.</figcaption>
-  </figure>
+  <!-- TODO -->
 </section>
 
 <!-- ============================================================ -->
 <section id="temporal">
   <h2><span class="num">05</span>Removing flicker</h2>
-  <p class="sub">A blind video consistency network that we re-implemented and trained ourselves.</p>
-
-  <p>Our first try was to smooth AesFA's instance-norm statistics over time (T1). It barely changed anything, which
-    told us that the flicker does not come from per-frame statistics. It comes from the brush texture being drawn
-    again as the content moves.</p>
-  <p>Two methods did work. T2 is an exponential moving average of the output, aligned with RAFT optical flow. It
-    removes flicker well, but it needs optical flow while running, and walking people leave ghosts behind them
-    because flow is unreliable on bodies. The second is the network of Lai et al. (ECCV 2018), a TransformNet with a
-    ConvLSTM that predicts O<sub>t</sub> = P<sub>t</sub> + residual(P<sub>t</sub>, O<sub>t−1</sub>,
-    I<sub>t</sub>, I<sub>t−1</sub>). The original weights are no longer online, so we re-implemented it and
-    trained it on frames outside our evaluation windows plus 400 synthetic motion sequences made from COCO
-    images. It only uses optical flow in the training loss. At run time it needs none.</p>
-
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Variant</th><th>Readability ↑</th><th>Text flicker ↓</th><th>Full-frame flicker ↓</th><th>Change outside text ↓</th></tr></thead>
-      <tbody>
-        <tr><td>AesFA</td><td>0.487</td><td>13.18</td><td>14.69</td><td>0</td></tr>
-        <tr><td>M2g</td><td>0.812</td><td>12.57</td><td>14.66</td><td>0</td></tr>
-        <tr><td>T2 (RAFT flow) + M2g</td><td>0.828</td><td>8.54</td><td>7.98</td><td>6.46</td></tr>
-        <tr class="best"><td>M2g → Lai</td><td>0.822</td><td>9.13</td><td>8.12</td><td>11.50</td></tr>
-        <tr><td>M2g → Lai at ½ resolution</td><td>0.818</td><td>9.64</td><td>9.17</td><td>10.35</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p class="note">Flicker is the mean difference between consecutive frames after aligning them with optical flow
-    (0–255 scale). Even the original video does not reach zero, because the alignment is not perfect: it scores
-    6.33 on text and 3.16 on full frames.</p>
-
-  <p>Lai removes about as much flicker as T2 without any optical flow at run time, and moving people do not leave
-    ghosts. Readability stays the same, since Lai keeps the strokes that M2g restored. The downside is that it
-    fades the style a little (change outside text 11.5). We think the perceptual term in our training loss is too
-    weak, and we would retrain with a stronger one next. Running Lai at half resolution and upsampling only its
-    correction keeps 85% of the flicker reduction for a quarter of the cost. Text stays sharp because the strokes
-    come from the full-resolution repair. The phone uses this version.</p>
+  <!-- TODO -->
 </section>
 
 <!-- ============================================================ -->
 <section id="iphone">
   <h2><span class="num">06</span>Live on iPhone</h2>
-  <p class="sub">The same pipeline, running on the phone in real time, with the LiDAR scanner doing the job of
+  <p class="sub">The whole pipeline running live on an iPhone 17 Pro, with the LiDAR scanner doing the job of
     optical flow.</p>
 
-  <p>We wrote an iPhone app in Swift (ARKit, Metal, Core ML and Vision) that runs every step on the device. Every
-    frame, ARKit gives us the camera image, a LiDAR depth map and the camera pose. Offline we needed optical flow to
-    follow text boxes and to check motion. On the phone the depth and pose do both, and they are almost free.</p>
+  <h3>The method</h3>
+  <p>Style transfer can turn a video into a moving painting, but on real street video it has two problems. The
+    brush texture of the painting is about as wide as a letter stroke, so it breaks up the letters and signs can no
+    longer be read. And because each frame is styled on its own, the texture is drawn again from scratch in every
+    frame and flickers when the camera moves. We keep the style network as it is and add two steps after it: a text
+    repair step for the first problem and a temporal network for the second.</p>
+
+  <div class="pipeline">
+    <div class="stage">
+      <div class="t">Camera and LiDAR</div>
+      <div class="d">ARKit gives the image, a depth map and the camera pose</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="stage">
+      <div class="t">AesFA</div>
+      <div class="d">Style network with one painting built in, on the GPU</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="stage hl">
+      <div class="t">M2g text repair</div>
+      <div class="d">Vision OCR finds text, LiDAR keeps the boxes on it, M2g puts the strokes back</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="stage hl">
+      <div class="t">Lai network</div>
+      <div class="d">Removes flicker using the previous output, on the Neural Engine</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="stage">
+      <div class="t">Output</div>
+      <div class="d">On the screen, or written to a video file</div>
+    </div>
+  </div>
+
+  <p>The app is written in Swift with ARKit, Metal, Core ML and Vision, and every step runs on the phone. For each
+    frame, ARKit gives us the camera image, a LiDAR depth map and the camera pose.</p>
+  <p>Style network. We use AesFA, a fast style-transfer network that works with any painting. We export it to
+    Core ML with one painting built in, so each style is its own model. At 288×384 one frame takes 29 ms on the
+    GPU, and the Core ML output is within 0.4 grey levels of PyTorch on average. Larger sizes give finer brush strokes but are
+    slower: 360×480 takes 57 ms and 720×960 takes 160 ms.</p>
+  <p>Finding and following text. Apple's Vision OCR runs in the background whenever it is free, which is every 0.3
+    to 1.5 seconds depending on how much text there is. Between two OCR runs the camera keeps moving, so the boxes
+    have to move with it. When OCR finds a box, we fit a plane to the LiDAR depth inside it and lift its four
+    corners into 3D. In every later frame we project those corners with that frame's camera pose, and the box stays
+    on the sign. Offline we needed an optical-flow tracker for this. On the phone the depth and the pose do the same
+    job at almost no cost.</p>
+  <p>Text repair (M2g). Inside each text box we find the letter strokes in the camera image with a lightness
+    threshold. On those strokes we replace the fine detail of the styled image with the fine detail of the camera
+    image. Only the lightness changes, so the colours still come from the painting. The "g" stands for gate: OCR
+    also reads the styled frame, and the repair only turns on for a box when its styled text reads worse than the
+    camera text. We ported M2g from Python to Swift, and on our test images the two versions agree to within 1 grey
+    level. The style network sees a small 288×384 image, but the repair reads the camera image at 960×720, so the
+    letters can come out sharper than the style network could make them.</p>
+  <p>Flicker (Lai network). We re-implemented the network of Lai et al. (ECCV 2018). It looks at the current styled
+    frame, the previous output frame and the current and previous camera frames, and predicts a correction that
+    stops the texture from jumping between frames. Optical flow is used in its training loss only, so on the phone
+    it needs none. It runs at half resolution (360×480) on the Neural Engine while AesFA uses the GPU, so the two do
+    not wait for each other. Text repair comes before Lai, which means Lai keeps the repaired strokes and the repair
+    does not flicker.</p>
+  <p>With text repair and Lai both on, the app shows about 16 styled frames per second. The camera delivers 30.</p>
+
+  <h3>Text in any direction, and other languages</h3>
+  <p>Our first version only repaired text well when it ran left to right across the screen. Book spines and
+    tilted or upside-down text were not handled properly. Vision's accurate mode can read text at any angle in one
+    pass, so the fix was mostly in our own code. We map Vision's corners back to our working image for each of the
+    four image orientations, and we keep the corners in reading order, so we always know which way the text runs.
+    M2g expects text that runs across its image. For each box we pick whichever of two views (the camera image or
+    the same image turned 90°) has the text running across, and repair it there. Text upside down needs no extra
+    view, because the repair works the same in both directions. Before this change, M2g failed on text at 45°,
+    because it sorted the corners by position and two corners tied. It now uses the reading order instead. On
+    synthetic test images with text at 12 angles between 0° and 315°, the old code failed at 7 angles and the new
+    code works at all 12.</p>
+  <p>Vision also only reads English unless it is told otherwise. Korean and Chinese text was missed until we
+    let it detect the language itself. The shelf below has Hindi titles in Devanagari script, and those are
+    repaired too.</p>
 
   <div class="clips two-up">
     <figure>
@@ -296,37 +163,6 @@
       <figcaption>The same shelf, filmed from behind the phone.</figcaption>
     </figure>
   </div>
-
-  <h3>How each step runs on the phone</h3>
-  <p>The style network. We export AesFA (and the skip models) to Core ML with the painting baked in. At 288×384 one
-    frame takes 29 ms on the iPhone 17 Pro GPU. The Core ML output is within 0.4 grey levels of PyTorch on
-    average. We tried larger sizes too: 360×480 takes 57 ms and 720×960 takes 160 ms, which is too slow for live
-    use.</p>
-  <p>Finding and following text. Apple's Vision OCR runs in the background whenever it is free, which is every 0.3
-    to 1.5 seconds depending on how much text there is. When it finds a text box, we fit a plane to the LiDAR depth inside the box and lift
-    the four corners into 3D. In every later frame we project those corners with that frame's camera pose. This way
-    the boxes stay on the sign between OCR runs, and we do not need an optical-flow tracker.</p>
-  <p>Text repair. We ported M2g to Swift. On our test vectors it matches the Python version to within 1 grey level.
-    The style network sees a small 288×384 image, but the repair reads the camera's full-resolution image, so the
-    letters can come out sharper than the style network could make them.</p>
-  <p>Flicker. The Lai network runs on the Neural Engine at half resolution while AesFA uses the GPU, so the two do
-    not wait for each other.</p>
-  <p>With text repair and Lai both on, the app shows about 16 styled frames per second.</p>
-
-  <h3>Text in any direction, and other languages</h3>
-  <p>Our first version only repaired text well when it ran left to right across the screen. Book spines and
-    tilted or upside-down text were not handled properly. Vision's accurate mode can read text at any angle in one
-    pass, so the fix was mostly in our own code. We map Vision's corners back to our working image for each of the four
-    image orientations, and we keep the corners in reading order, so we always know which way the text runs. M2g
-    expects text that runs across its image. For each box we pick whichever of two views (the camera image or the
-    same image turned 90°) has the text running across, and repair it there. Text upside down needs no extra view,
-    because the repair works the same in both directions. Before this change, M2g failed on text at 45°, because
-    it sorted the corners by position and two corners tied. It now uses the reading order instead. On synthetic test
-    images with text at 12 angles between 0° and 315°, the old code failed at 7 angles and the new code works at
-    all 12.</p>
-  <p>Vision also only reads English unless it is told otherwise. Korean and Chinese text was missed until we
-    let it detect the language itself. The shelf above has Hindi titles in Devanagari script, and those are
-    repaired too.</p>
 
   <h3>Text fix off and on</h3>
   <p>In these screen recordings we turn the text fix on or off while filming. The label above each clip shows the
@@ -395,12 +231,14 @@
   </figure>
 
   <h3>The high-frequency skip on the phone</h3>
-  <p>Since the skip reached 0.858 offline without any OCR, we hoped it could replace OCR on the phone. It only
-    partly can. Our first try used the synthetic skip and barely helped. The real-text skip at the live size
-    (288×384) makes the headline clean, but the body text stays unreadable, because at that size each letter is
-    only 2 to 3 pixels tall in the network's input. At 720×960 the same model makes the body text readable with no
-    OCR at all, but each frame takes about 0.43 s, so it cannot run live. For now, live small text still needs
-    OCR and M2g.</p>
+  <p>The high-frequency skip (Section 04) adds two small skip connections to a frozen AesFA, trained with LoRA, so
+    that fine detail can get past the network's low-resolution middle. Offline, the version trained on real street
+    text reached a readability of 0.858 with no OCR at all, so we hoped it could replace OCR on the phone. It only
+    partly can. Our first try used the version trained on synthetic text and barely helped. The real-text skip at
+    the live size (288×384) makes the headline clean, but the body text stays unreadable, because at that size each
+    letter is only 2 to 3 pixels tall in the network's input. At 720×960 the same model makes the body text readable
+    with no OCR at all, but each frame takes about 0.43 s, so it cannot run live. For now, live small text still
+    needs OCR and M2g.</p>
   <figure class="wide">
     <video data-src="media/phone/poster_skip.mp4" poster="media/phone/poster_skip.jpg" muted loop playsinline controls preload="none"></video>
     <figcaption>The poster recording, exported five ways. The first four use no OCR and no text repair. The last
@@ -411,16 +249,7 @@
 <!-- ============================================================ -->
 <section id="limits">
   <h2><span class="num">07</span>Limitations and next steps</h2>
-  <p>Small text on a busy painting is still hard. When strokes are 2 to 4 px wide, the same size as the brush
-    texture, a post-processing step cannot tell them apart. That part needs training, which is why we tried the
-    skip.</p>
-  <p>Every method that reads better also looks less like the painting. The skip's colour fringes could probably be
-    fixed with a colour term in the training loss. Lai also fades the style a little, and a stronger perceptual
-    loss should help.</p>
-  <p>On the phone, the style network runs at 288×384 to stay fast, so the brush strokes are coarse. Text boxes
-    appear a few frames after the text comes into view, because OCR runs in the background. Lai can also hold on
-    to old colours for a moment in dark areas with no detail: in one of our recordings, a red panel the camera had
-    passed left a faint red patch on a black sign for a few seconds.</p>
+  <!-- TODO -->
 </section>
 
 <footer>
