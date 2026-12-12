@@ -8,7 +8,13 @@ Plain HTML + CSS, served by GitHub Pages from `main`. No build step: edit `index
 index.html     the page
 style.css      its styling
 media/         figures, style thumbnails, phone clips
+baselines.css  styling for section 02 (baseline model testing), scoped to #baselines
+baselines.js   section 02's slider, charts and video switch
+media/baselines/  section 02's sign crops, comparison videos and scores (data.js)
 ```
+
+Section 02's scores come from the benchmark in the code repo (`bench/eval/summary_*.csv`, turned into
+`data.js` by `report/make_figures.py`). Don't edit `media/baselines/data.js` by hand.
 
 ## Adding phone clips
 

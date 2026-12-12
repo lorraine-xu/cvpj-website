@@ -6,6 +6,7 @@
   <title>Readable Worlds: Real-Time, Text-Aware Artistic Style Transfer</title>
   <meta name="description" content="CS180/280A final project, group 47. Artistic style transfer for video that keeps text readable and does not flicker, running live on an iPhone with LiDAR.">
   <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="baselines.css?v=1">
 </head>
 <body>
 
@@ -13,6 +14,7 @@
   <div class="inner">
     <span class="brand">Readable Worlds</span>
     <a href="#problem">Problem</a>
+    <a href="#baselines">Baselines</a>
     <a href="#pipeline">Pipeline</a>
     <a href="#m2g">Text repair</a>
     <a href="#skip">HF skip</a>
@@ -39,8 +41,90 @@
 </section>
 
 <!-- ============================================================ -->
+<!-- Section 02 (Sam): baseline model testing. Styling in baselines.css, script in baselines.js,
+     images, videos and scores in media/baselines/. -->
+<section id="baselines">
+  <h2><span class="num">02</span>Do existing models keep the text?</h2>
+  <p class="sub">Before building our pipeline, we ran 14 public style-transfer models on the same street signs. The
+    fast ones erase the text. The ones that keep it barely change the style, or take seconds per frame.</p>
+
+  <h3>One sign, five image models</h3>
+  <p>Drag the slider to compare the photo with each model's output. Under each model is its text accuracy for this
+    style and its time per image; orange means it runs in real time.</p>
+  <div class="bl-compare" id="blCompare">
+    <img id="blAfter" alt="">
+    <img id="blBefore" src="media/baselines/crop_original.jpg" alt="The original sign photo">
+    <span class="bl-tag" id="blTagL">Photo</span><span class="bl-tag" id="blTagR"></span>
+    <input type="range" id="blSlide" min="0" max="100" value="50" aria-label="Drag to compare the photo and the stylised sign">
+    <div class="bl-handle"></div>
+  </div>
+  <div class="bl-controls">
+    <div class="bl-seg" id="blModels" role="group" aria-label="Model"></div>
+    <div class="bl-seg bl-styles" id="blStyles" role="group" aria-label="Style"></div>
+  </div>
+  <p id="blReadout"></p>
+
+  <h3>More style means less text, and readable models are slow</h3>
+  <p>Each dot is one image model, averaged over 24 views and seven styles that are hard on text. Only Magenta and
+    AesFA fit the 50 ms per frame that a live camera allows, and both lose much of the text. The models near the top
+    barely restyle the image, or need seconds per image.</p>
+  <div class="bl-key"><span class="k-fast">Real time (50 ms or less)</span><span>Slower</span><span class="k-orig">Unstylised photo</span></div>
+  <div class="bl-charts">
+    <figure class="bl-chart"><h4>Text accuracy vs style strength</h4><svg id="blChartA" role="img" aria-label="Scatter of text accuracy against style strength for nine image models"></svg><div class="bl-tip" id="blTipA"></div></figure>
+    <figure class="bl-chart"><h4>Text accuracy vs time per image</h4><svg id="blChartB" role="img" aria-label="Scatter of text accuracy against seconds per image, log scale, for nine image models"></svg><div class="bl-tip" id="blTipB"></div></figure>
+  </div>
+  <p class="bl-caption">Text accuracy is 1 − character error rate: RapidOCR reads the whole frame and we match what it
+    reads to the true sign lines. Style strength is how much closer the output is to the style image than the photo
+    was, in CLIP space. Time is per image on one RTX 5080. *TeleStyleV2 is our own reproduction, which came out
+    blurry; it is likely below the official model.</p>
+
+  <h3>Video models</h3>
+  <p>The same 81-frame clip through six video models. The label on each tile is its text accuracy for this style.</p>
+  <figure class="wide">
+    <video id="blVid" muted loop playsinline controls preload="none"></video>
+  </figure>
+  <div class="bl-seg bl-styles bl-vstyles" id="blVStyles" role="group" aria-label="Video style"></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Video model</th><th>Text↑</th><th>Style↑</th><th>Flicker</th><th>Per frame</th><th class="why">What goes wrong</th></tr></thead>
+      <tbody id="blVRows"></tbody>
+    </table>
+  </div>
+  <p class="note">Averages over 7 styles. Flicker is the share of neighbouring frame pairs whose OCR reading changes;
+    it only means something next to accuracy, since text that is never readable never changes. Ditto, Bernini-R and
+    SVEET take a one-line style description instead of the style image, so their style score runs low.</p>
+
+  <h3>What this means for our pipeline</h3>
+  <div class="stats" id="blStats"></div>
+  <div class="callout">A live camera needs a fast model, and today's fast models break the text. So we keep AesFA,
+    the more readable of the two real-time models, and repair the text after style transfer
+    (<a href="#m2g">Section 04</a>).</div>
+
+  <h3>How we measured</h3>
+  <div class="two">
+    <div>
+      <p><strong>Data.</strong> 24 views of one street scene with Chinese signs (TextNeRF scene 0000, 1280×720,
+        3 sign lines each), and an 81-frame clip rendered along a smooth camera path (832×480, 16 fps). The clip is
+        rendered, not filmed.</p>
+      <p><strong>Styles.</strong> Seven styles that are hard on text: black zigzag, colourful zigzag, red texture,
+        bricks, pink zigzag, Theo van Doesburg and a piano-keyboard sketch. A gentle eighth style, La forma, is a
+        control and is left out of the averages.</p>
+    </div>
+    <div>
+      <p><strong>Models.</strong> 9 image and 6 video models, 14 in all (Magenta appears in both, run frame by frame
+        for video). Seed 42 and each repository's default settings; diffusion models use their published quantised,
+        few-step versions. Prompts never mention text, letters or signs.</p>
+      <p><strong>Limits.</strong> One scene and one rendered clip, with Chinese text only. CLIP style gain is a rough
+        proxy for style and favours models that see the style image. These scores use a different scene, OCR and
+        metric from the DSText tests in the sections below, so they do not compare directly. Times are from a
+        desktop GPU; a phone is slower still.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
 <section id="pipeline">
-  <h2><span class="num">02</span>Pipeline</h2>
+  <h2><span class="num">03</span>Pipeline</h2>
   <!-- TODO -->
   <h3>How we measure</h3>
   <!-- TODO -->
@@ -48,7 +132,7 @@
 
 <!-- ============================================================ -->
 <section id="m2g">
-  <h2><span class="num">03</span>M2g: text repair</h2>
+  <h2><span class="num">04</span>M2g: text repair</h2>
   <!-- TODO -->
   <h3>Other methods we tried</h3>
   <!-- TODO -->
@@ -56,7 +140,7 @@
 
 <!-- ============================================================ -->
 <section id="skip">
-  <h2><span class="num">04</span>High-frequency skip</h2>
+  <h2><span class="num">05</span>High-frequency skip</h2>
   <!-- TODO -->
   <h3 id="results">Results</h3>
   <!-- TODO -->
@@ -66,13 +150,13 @@
 
 <!-- ============================================================ -->
 <section id="temporal">
-  <h2><span class="num">05</span>Removing flicker</h2>
+  <h2><span class="num">06</span>Removing flicker</h2>
   <!-- TODO -->
 </section>
 
 <!-- ============================================================ -->
 <section id="iphone">
-  <h2><span class="num">06</span>Live on iPhone</h2>
+  <h2><span class="num">07</span>Live on iPhone</h2>
   <p class="sub">The whole pipeline runs live on an iPhone 17 Pro, with the LiDAR scanner taking the place of optical flow.</p>
 
   <h3>The method</h3>
@@ -203,7 +287,7 @@
   </figure>
 
   <h3>The high-frequency skip on the phone</h3>
-  <p>The skip (Section 04) lets fine detail get through the style network, so we hoped it could replace OCR on the
+  <p>The skip (Section 05) lets fine detail get through the style network, so we hoped it could replace OCR on the
     phone. At the live size of 288×384 it cleans up the headline, but body letters are only 2 to 3 pixels tall
     there and stay unreadable. At 720×960 the body text becomes readable with no OCR, but a frame takes 0.43 s.</p>
   <figure class="wide">
@@ -214,7 +298,7 @@
 
 <!-- ============================================================ -->
 <section id="limits">
-  <h2><span class="num">07</span>Limitations and next steps</h2>
+  <h2><span class="num">08</span>Limitations and next steps</h2>
   <p>Small text on a busy painting is still hard. When letter strokes are as thin as the brush texture, a step
     after the style network cannot tell them apart. Every method that reads better also looks a bit less like the
     painting, and Lai fades the style a little too.</p>
@@ -244,6 +328,8 @@
   <p>Code: <a href="https://github.com/ttr-d/cvpj">github.com/ttr-d/cvpj</a></p>
 </footer>
 
+<script src="media/baselines/data.js"></script>
+<script src="baselines.js?v=1"></script>
 <script>
   // Load and play each video only while it is on screen.
   const io = new IntersectionObserver(entries => {

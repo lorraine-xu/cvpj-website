@@ -1,0 +1,90 @@
+/* Section 02, "Do existing models keep the text?" (baseline model testing).
+   Uses the colours from style.css; everything is scoped to #baselines. */
+
+/* ---------- before / after slider ---------- */
+#baselines .bl-compare {
+  position: relative; aspect-ratio: 803 / 490; margin: 18px 0 0; border-radius: 10px; overflow: hidden;
+  background: var(--panel); user-select: none; -webkit-user-select: none; touch-action: pan-y;
+}
+#baselines .bl-compare img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#blBefore { clip-path: inset(0 calc(100% - var(--p, 50%)) 0 0); }
+#baselines .bl-handle {
+  position: absolute; top: 0; bottom: 0; left: var(--p, 50%); width: 2px; margin-left: -1px; background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.15); pointer-events: none;
+}
+#baselines .bl-handle::after {
+  content: ""; position: absolute; top: 50%; left: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px;
+  border-radius: 50%; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+#baselines .bl-tag {
+  position: absolute; top: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.55);
+  color: #fff; font-size: 13px; font-weight: 600; pointer-events: none;
+}
+#blTagL { left: 12px; }
+#blTagR { right: 12px; }
+#blSlide { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+#blSlide:focus-visible + .bl-handle::after { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+/* ---------- model and style buttons ---------- */
+#baselines .bl-controls { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: flex-start; margin-top: 16px; }
+#baselines .bl-seg { display: flex; flex-wrap: wrap; gap: 8px; }
+#baselines .bl-seg button {
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); background: #fff; border: 1px solid var(--line);
+  border-radius: 10px; padding: 8px 12px; min-height: 44px; cursor: pointer; text-align: left; line-height: 1.3;
+}
+#baselines .bl-seg button small { display: block; font-size: 12.5px; font-weight: 400; color: var(--muted); }
+#baselines .bl-seg button small.fast { color: var(--accent); font-weight: 600; }
+#baselines .bl-seg button:hover { border-color: var(--faint); }
+#baselines .bl-seg button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+#baselines .bl-seg button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+#baselines .bl-styles button { display: flex; align-items: center; gap: 10px; font-weight: 400; }
+#baselines .bl-styles img { width: 34px; height: 22px; border-radius: 4px; object-fit: cover; }
+#blReadout { margin-top: 14px; font-size: 15px; color: var(--muted); }
+#blReadout b { color: var(--ink); }
+
+/* ---------- charts ---------- */
+#baselines .bl-key { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+#baselines .bl-key span::before {
+  content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; background: var(--ink);
+}
+#baselines .bl-key .k-fast::before { background: var(--accent); }
+#baselines .bl-key .k-orig::before { background: transparent; box-shadow: inset 0 0 0 1.5px var(--faint); }
+#baselines .bl-charts {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 18px; margin: 14px 0 0;
+}
+#baselines .bl-chart { margin: 0; background: var(--panel); border-radius: 14px; padding: 18px 16px 10px; position: relative; }
+#baselines .bl-chart h4 { margin: 0 0 4px 4px; font-size: 15px; }
+#baselines .bl-chart svg { width: 100%; height: 320px; display: block; overflow: visible; }
+#baselines .bl-chart text { font-family: inherit; font-size: 12.5px; fill: var(--ink); }
+#baselines .bl-chart text.rt { font-weight: 700; }
+#baselines .bl-chart .axis text, #baselines .bl-chart text.note { fill: var(--muted); font-size: 12px; }
+#baselines .bl-chart text.band-label { fill: var(--accent); font-size: 12px; font-weight: 600; }
+#baselines .bl-chart .gl { stroke: var(--line); }
+#baselines .bl-chart .ref { stroke: var(--faint); stroke-dasharray: 4 3; }
+#baselines .bl-chart .band-rt { fill: var(--accent-soft); }
+#baselines .bl-chart circle.fast { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
+#baselines .bl-chart circle.slow { fill: var(--ink); stroke: var(--panel); stroke-width: 2; }
+#baselines .bl-chart circle.orig { fill: var(--panel); stroke: var(--faint); stroke-width: 1.5; }
+#baselines .bl-chart .hit { fill: transparent; cursor: pointer; }
+#baselines .bl-chart .hit:focus { outline: none; }
+#baselines .bl-chart .hit:focus-visible { stroke: var(--accent); stroke-width: 2; }
+#baselines .bl-tip {
+  position: absolute; pointer-events: none; background: var(--ink); color: #fff; font-size: 13px; line-height: 1.35;
+  padding: 7px 10px; border-radius: 8px; white-space: nowrap; opacity: 0; transform: translate(-50%, calc(-100% - 12px));
+}
+#baselines .bl-tip.on { opacity: 1; }
+#baselines .bl-caption { font-size: 14px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+
+/* ---------- video table ---------- */
+#baselines .bl-vstyles { justify-content: center; margin-top: -8px; }
+#baselines td.good { font-weight: 700; }
+#baselines td.why { text-align: left; white-space: normal; min-width: 260px; font-size: 14px; color: var(--muted); }
+#baselines th.why { text-align: left; }
+
+/* ---------- takeaway ---------- */
+#baselines .stats { padding: 0; margin: 18px 0 0; }
+#baselines .stat .num { color: var(--ink); }
+
+@media (max-width: 760px) {
+  #baselines .bl-chart svg { height: 280px; }
+}
